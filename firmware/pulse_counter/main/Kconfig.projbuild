@@ -1,0 +1,21 @@
+menu "SSA pulse counter"
+config COUNTER_DEVICE_ID
+    string "Counter device identity"
+    default "esp32s3-counter-01"
+config COUNTER_SIGNAL_GPIO
+    int "AD9833 OUT signal GPIO (verify board pinout)"
+    range -1 48
+    default -1
+config COUNTER_GATE_MS
+    int "Default PCNT gate duration in milliseconds"
+    range 10 10000
+    default 1000
+config COUNTER_HIGH_LIMIT
+    int "PCNT accumulation watch-point magnitude"
+    range 1000 32767
+    default 30000
+config COUNTER_GLITCH_NS
+    int "Optional PCNT glitch filter in ns (0 disables filter)"
+    range 0 1000
+    default 0
+endmenu

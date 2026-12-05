@@ -119,7 +119,7 @@ It serves the UI at `http://localhost:8080`; API calls need the backend containe
 
 Stop containers without deleting the database volume with `docker compose stop`. Avoid `docker compose down -v` when you need to keep local database data. The Compose-only signing-key fallback is for isolated local development; set a unique secret for any shared or deployed environment.
 
-The database uses the stock `postgres:16-alpine` image. Add custom supporting-service files under `docker/` only when a real service requirement needs them. Serial hardware is accessed by a host worker in a later feature phase, not through container USB passthrough.
+The database uses the stock `postgres:16-alpine` image. Add custom supporting-service files under `docker/` only when a real service requirement needs them. Serial hardware is accessed by the separate host worker, not through container USB passthrough.
 
 ## Configuration
 
@@ -155,6 +155,8 @@ CelesTrak fetches use the documented GP JSON representation, two-hour cache reus
 
 Pass predictions use the frozen SGP4/WGS72 element model, saved WGS84 station coordinates, a transmitter/frequency reference, and nominal downlink. Station altitude is metres above the WGS84 ellipsoid. Range and range rate are station-relative; the displayed shift uses `f_rx = f_tx × c / (c + range_rate)` with positive range rate meaning receding. Predictions are calculations, not radio observations. Both supported run modes use PostgreSQL 16 in Docker; SQLite is reserved for tests.
 
+The Pass Planner can freeze baseline, constant-offset, or curve-distortion lab profiles from a saved prediction. It maps the signed predicted Doppler offset in hertz onto a configured low-frequency lab base; the signal is not scaled by the satellite carrier ratio. Software synthetic jobs are labelled synthetic. Hardware mode requires two ESP32 serial ports and an independently started PostgreSQL worker (`uv run python -m app.jobs.worker`). It records device identities, firmware versions, commands, serial arrivals, raw counts, actual gate durations, derived frequencies, and quality flags. The worker takes a PostgreSQL advisory lock, uses a separate database session per job, and marks interrupted runs failed instead of replaying them. See `firmware/README.md` before connecting boards; DDS clock calibration, exact pins, electrical levels, and PCNT bench verification are still required.
+
 The current propagator uses SGP4 and returns inertial TEME positions in km and velocities in km/s. Geographic map coordinates are derived through Skyfield; failed propagation is represented as unavailable with a reason, not as a fabricated position. TLE freshness is based on element epoch, not retrieval time. A detected data discrepancy is a reason to investigate, not proof of compromise or malicious intent. No false-positive/false-negative rate or real provider accuracy has been established.
 
 Provider HTTP behavior is covered by mocked tests. A successful mock suite does not verify current live CelesTrak, Space-Track, or N2YO service behavior. The deterministic demo data exercises software branches only. It does not represent real hardware measurements or statistically representative orbital-data issues.
@@ -170,6 +172,6 @@ npm run lint
 npm run build
 ```
 
-The Phase 0 environment recorded one failure in `test_tampered_token_is_rejected`; it was not reproduced after resolving the root uv lock. The root suite passes **106 tests** after Phase 2. See `plans/migration.md` for dated results and verification limits.
+The Phase 0 environment recorded one failure in `test_tampered_token_is_rejected`; it was not reproduced after resolving the root uv lock. The root suite passes **117 tests** after Phase 3 software implementation. See `plans/migration.md` for dated results and verification limits.
 
-Phase 2 implements orbital record archive/history and pass/Doppler planning. Hardware control, evidence signatures, laboratory comparison, and the optional SDR workflow remain later phases tracked in `plans/plan.md`, `plans/SSA-SDR-for-hardware-observation.md`, and `plans/ssa-report.md`.
+Phases 2 and 3 implement orbital record archive/history, pass/Doppler planning, lab profiles, persisted jobs, and the host hardware worker. Board calibration and the physical Phase 3 exit gate remain pending; evidence signatures, laboratory comparison, and optional SDR workflow remain later phases tracked in `plans/plan.md`, `plans/SSA-SDR-for-hardware-observation.md`, and `plans/ssa-report.md`.

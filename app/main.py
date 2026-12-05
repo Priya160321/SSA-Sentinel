@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.base import engine
 from app.core.settings import get_settings
-from app.api import auth, dashboard, satellites, ingestion, providers, alerts, health, admin, orbital
+from app.api import auth, dashboard, satellites, ingestion, providers, alerts, health, admin, orbital, lab
 
 logger = logging.getLogger("ssa_sentinel")
 logging.basicConfig(level=logging.INFO)
@@ -71,3 +71,4 @@ app.include_router(providers.router)
 app.include_router(alerts.router)
 app.include_router(admin.router)
 app.include_router(orbital.router)
+app.include_router(lab.router)

@@ -136,6 +136,32 @@ class PassPrediction(Base):
     results = Column(JSON, nullable=False)
 
 
+class LabProfile(Base):
+    __tablename__ = "lab_profiles"
+    id = Column(Integer, primary_key=True)
+    prediction_id = Column(Integer, ForeignKey("pass_predictions.id"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    label = Column(String(32), nullable=False)
+    scenario = Column(String(32), nullable=False)
+    lab_base_hz = Column(Float, nullable=False)
+    settings = Column(JSON, nullable=False)
+    points = Column(JSON, nullable=False)
+
+
+class LabJob(Base):
+    __tablename__ = "lab_jobs"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("lab_profiles.id"), nullable=False, index=True)
+    mode = Column(String(32), nullable=False)
+    status = Column(String(16), nullable=False, default="QUEUED", index=True)
+    requested = Column(JSON, nullable=False)
+    result = Column(JSON, nullable=True)
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class PropagationResultRow(Base):
     __tablename__ = "propagation_results"
     id = Column(Integer, primary_key=True)

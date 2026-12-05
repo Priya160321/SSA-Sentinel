@@ -187,6 +187,17 @@ export interface PassPrediction {
     time: string; elevation_deg: number; azimuth_deg: number; range_km: number; range_rate_km_s: number; doppler_hz: number;
   }> }> };
 }
+export interface LabProfile {
+  id: number; prediction_id: number; created_at: string; label: string; scenario: string;
+  lab_base_hz: number; settings: Record<string, unknown>;
+  points: Array<{ sequence: number; offset_seconds: number; setpoint_hz: number; doppler_offset_hz: number; expected_time: string }>;
+}
+export interface LabJob {
+  id: number; profile_id: number; mode: 'software_synthetic' | 'lab_hardware_simulation';
+  status: 'QUEUED' | 'RUNNING' | 'SUCCESS' | 'FAILED'; requested: Record<string, unknown>;
+  result: Record<string, unknown> | null; error: string | null; created_at: string;
+  started_at: string | null; finished_at: string | null;
+}
 export async function listOrbitalRecords(objectId?: string): Promise<OrbitalRecordSummary[]> {
   const resp = await api.get('/api/orbital/records', { params: objectId ? { object_id: objectId } : undefined });
   return resp.data;
@@ -218,4 +229,18 @@ export async function createPassPrediction(input: {
   transmitter_reference: string; minimum_elevation_deg: number; sample_seconds: number;
 }): Promise<PassPrediction> {
   const resp = await api.post('/api/orbital/predictions', input); return resp.data;
+}
+export async function createLabProfile(input: {
+  prediction_id: number; pass_index: number; lab_base_hz: number; dds_reference_hz: number;
+  scenario: 'baseline' | 'constant_offset' | 'curve_distortion'; offset_hz: number; distortion_hz: number;
+}): Promise<LabProfile> {
+  const resp = await api.post('/api/lab/profiles', input); return resp.data;
+}
+export async function createLabJob(input: {
+  profile_id: number; mode: LabJob['mode']; gate_ms: number; dds_port?: string; counter_port?: string;
+}): Promise<LabJob> {
+  const resp = await api.post('/api/lab/jobs', input); return resp.data;
+}
+export async function getLabJob(jobId: number): Promise<LabJob> {
+  const resp = await api.get(`/api/lab/jobs/${jobId}`); return resp.data;
 }
