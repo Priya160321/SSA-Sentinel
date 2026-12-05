@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from app.providers.base import TLEProvider, ProviderFetchResult, RawTLERecord
+from app.providers.base import TLEProvider, ProviderFetchResult, RawTLERecord, RawOrbitalRecord
 from app.providers.config import CelesTrakConfig
 
 
@@ -25,6 +25,17 @@ class CelesTrakProvider(TLEProvider):
 
     def is_configured(self) -> bool:
         return self.config.is_configured()
+
+    async def fetch_omm(self, object_ids: list[str]) -> list[RawOrbitalRecord]:
+        """Fetch bounded OMM-field JSON requests; caller enforces persistent rate limits."""
+        records = []
+        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+            for object_id in object_ids:
+                response = await client.get(self.config.base_url, params={"CATNR": object_id, "FORMAT": "json"})
+                response.raise_for_status()
+                records.append(RawOrbitalRecord(object_id=object_id, payload=response.content,
+                    source=self.name, retrieved_at=datetime.now(timezone.utc)))
+        return records
 
     async def fetch_tles(self, norad_ids: list[int]) -> ProviderFetchResult:
         records: list[RawTLERecord] = []
