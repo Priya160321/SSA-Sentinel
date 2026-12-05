@@ -1,0 +1,53 @@
+:root {
+  color-scheme: dark;
+  --app-background: #0b1220;
+  --app-surface: #0f172a;
+  --app-surface-raised: #111c30;
+  --app-border: #1e293b;
+  --app-border-strong: #334155;
+  --app-control-border: #475569;
+  --app-muted: #94a3b8;
+  --app-muted-strong: #64748b;
+  --app-text-soft: #cbd5e1;
+  --app-text: #e2e8f0;
+  --app-accent: #0ea5e9;
+  --app-accent-hover: #38bdf8;
+  --app-success: #34d399;
+  --app-success-surface: #064e3b;
+  --app-warning: #facc15;
+  --app-warning-strong: #fb923c;
+  --app-danger: #f87171;
+  --app-danger-surface: #450a0a;
+  --app-chart-fill: rgba(56, 189, 248, 0.15);
+}
+
+@theme inline {
+  --color-slate-950: var(--app-background);
+  --color-slate-900: var(--app-surface);
+  --color-slate-800: var(--app-border);
+  --color-slate-700: var(--app-border-strong);
+  --color-slate-600: var(--app-control-border);
+  --color-slate-500: var(--app-muted-strong);
+  --color-slate-400: var(--app-muted);
+  --color-slate-300: var(--app-text-soft);
+  --color-slate-200: var(--app-text);
+  --color-slate-100: var(--app-text);
+  --color-slate-50: var(--app-text);
+  --color-sky-500: var(--app-accent);
+  --color-sky-400: var(--app-accent-hover);
+  --color-sky-300: var(--app-accent);
+  --color-emerald-500: var(--app-success);
+  --color-emerald-400: var(--app-success);
+  --color-emerald-300: var(--app-success);
+  --color-emerald-950: var(--app-success-surface);
+  --color-amber-500: var(--app-warning);
+  --color-amber-300: var(--app-warning);
+  --color-yellow-500: var(--app-warning);
+  --color-yellow-300: var(--app-warning);
+  --color-orange-500: var(--app-warning-strong);
+  --color-orange-300: var(--app-warning-strong);
+  --color-red-500: var(--app-danger);
+  --color-red-400: var(--app-danger);
+  --color-red-300: var(--app-danger);
+  --color-red-950: var(--app-danger-surface);
+}
