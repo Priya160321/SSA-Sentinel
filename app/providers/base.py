@@ -32,6 +32,14 @@ class ProviderFetchResult:
     error: Optional[str] = None
 
 
+@dataclass
+class RawOrbitalRecord:
+    object_id: str
+    payload: bytes
+    source: str
+    retrieved_at: datetime
+
+
 class TLEProvider(ABC):
     name: str = "unnamed"
 

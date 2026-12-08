@@ -172,3 +172,75 @@ export async function listAuditLogs() {
   const resp = await api.get('/api/admin/audit-logs');
   return resp.data;
 }
+
+// ---- Orbital records / pass prediction ----
+export interface OrbitalRecordSummary {
+  id: number; object_id: string; name: string | null; provider: string; format: 'TLE' | 'OMM';
+  epoch: string | null; retrieved_at: string; fingerprint: string; version: number; valid: boolean;
+  validation_errors: string[]; raw_response_available: boolean; raw_sha256: string | null;
+  retrievals: Array<{ retrieved_at: string; raw_response_available: boolean; raw_sha256: string | null; retrieval_id: number }>;
+}
+export interface GroundStation { id: number; name: string; latitude_deg: number; longitude_deg: number; altitude_m: number }
+export interface PassPrediction {
+  id: number; created_at: string; inputs: Record<string, unknown>;
+  results: { passes: Array<{ rise: string; culmination: string | null; set: string; samples: Array<{
+    time: string; elevation_deg: number; azimuth_deg: number; range_km: number; range_rate_km_s: number; doppler_hz: number;
+  }> }> };
+}
+export interface LabProfile {
+  id: number; prediction_id: number; created_at: string; label: string; scenario: string;
+  lab_base_hz: number; settings: Record<string, unknown>;
+  points: Array<{ sequence: number; offset_seconds: number; setpoint_hz: number; doppler_offset_hz: number; expected_time: string }>;
+}
+export interface LabJob {
+  id: number; profile_id: number; mode: 'software_synthetic' | 'lab_hardware_simulation';
+  status: 'QUEUED' | 'RUNNING' | 'SUCCESS' | 'FAILED'; requested: Record<string, unknown>;
+  result: Record<string, unknown> | null; error: string | null; created_at: string;
+  started_at: string | null; finished_at: string | null;
+}
+export async function listOrbitalRecords(objectId?: string): Promise<OrbitalRecordSummary[]> {
+  const resp = await api.get('/api/orbital/records', { params: objectId ? { object_id: objectId } : undefined });
+  return resp.data;
+}
+export async function getRawRetrieval(retrievalId: number): Promise<string> {
+  const resp = await api.get(`/api/orbital/retrievals/${retrievalId}/raw`, { responseType: 'text' });
+  return resp.data as string;
+}
+export async function importOmm(raw: string): Promise<OrbitalRecordSummary[]> {
+  const resp = await api.post('/api/orbital/records/omm', raw, { headers: { 'Content-Type': 'application/json' } });
+  return resp.data;
+}
+export async function importTle(raw: string): Promise<OrbitalRecordSummary> {
+  const resp = await api.post('/api/orbital/records/tle', raw, { headers: { 'Content-Type': 'text/plain' } });
+  return resp.data;
+}
+export async function fetchCelestrak(objectIds: string[]): Promise<OrbitalRecordSummary[]> {
+  const resp = await api.post('/api/orbital/records/fetch/celestrak', { object_ids: objectIds });
+  return resp.data;
+}
+export async function listGroundStations(): Promise<GroundStation[]> {
+  const resp = await api.get('/api/orbital/stations'); return resp.data;
+}
+export async function createGroundStation(station: Omit<GroundStation, 'id'>): Promise<GroundStation> {
+  const resp = await api.post('/api/orbital/stations', station); return resp.data;
+}
+export async function createPassPrediction(input: {
+  record_id: number; station_id: number; start: string; end: string; nominal_downlink_hz: number;
+  transmitter_reference: string; minimum_elevation_deg: number; sample_seconds: number;
+}): Promise<PassPrediction> {
+  const resp = await api.post('/api/orbital/predictions', input); return resp.data;
+}
+export async function createLabProfile(input: {
+  prediction_id: number; pass_index: number; lab_base_hz: number; dds_reference_hz: number;
+  scenario: 'baseline' | 'constant_offset' | 'curve_distortion'; offset_hz: number; distortion_hz: number;
+}): Promise<LabProfile> {
+  const resp = await api.post('/api/lab/profiles', input); return resp.data;
+}
+export async function createLabJob(input: {
+  profile_id: number; mode: LabJob['mode']; gate_ms: number; dds_port?: string; counter_port?: string;
+}): Promise<LabJob> {
+  const resp = await api.post('/api/lab/jobs', input); return resp.data;
+}
+export async function getLabJob(jobId: number): Promise<LabJob> {
+  const resp = await api.get(`/api/lab/jobs/${jobId}`); return resp.data;
+}

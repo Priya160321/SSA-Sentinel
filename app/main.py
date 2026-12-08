@@ -9,14 +9,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.base import engine
 from app.core.settings import get_settings
-from app.api import auth, dashboard, satellites, ingestion, providers, alerts, health, admin
+from app.api import auth, dashboard, satellites, ingestion, providers, alerts, health, admin, orbital, lab
 
 logger = logging.getLogger("ssa_sentinel")
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
     title="SSA Sentinel",
-    description="Legacy orbital-data quality diagnostics for TLE records. "
+    description="Orbital-data record investigation with OMM/TLE validation and station pass/Doppler prediction. "
                  "Risk scores are heuristic indicators, not attack probabilities "
                  "or laboratory measurement results.",
     version="1.0.0",
@@ -70,3 +70,5 @@ app.include_router(ingestion.router)
 app.include_router(providers.router)
 app.include_router(alerts.router)
 app.include_router(admin.router)
+app.include_router(orbital.router)
+app.include_router(lab.router)

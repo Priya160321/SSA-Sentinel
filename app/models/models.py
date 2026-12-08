@@ -76,6 +76,92 @@ class TLERecord(Base):
     )
 
 
+class OrbitalRecord(Base):
+    """Format-neutral record archive. Raw payloads are the exact provider bytes when available."""
+    __tablename__ = "orbital_records"
+    id = Column(Integer, primary_key=True)
+    object_id = Column(String(128), nullable=False, index=True)
+    name = Column(String(128), nullable=True)
+    provider = Column(String(32), nullable=False, index=True)
+    format = Column(String(8), nullable=False)
+    epoch = Column(DateTime(timezone=True), nullable=True, index=True)
+    retrieved_at = Column(DateTime(timezone=True), nullable=False)
+    fingerprint = Column(String(64), nullable=False)
+    version = Column(Integer, nullable=False)
+    normalized = Column(JSON, nullable=False)
+    validation_errors = Column(JSON, nullable=False, default=list)
+    raw_response = Column(Text, nullable=True)
+    raw_sha256 = Column(String(64), nullable=True)
+    legacy_tle_record_id = Column(Integer, ForeignKey("tle_records.id"), nullable=True, unique=True)
+    __table_args__ = (UniqueConstraint("object_id", "provider", "fingerprint", name="uq_orbital_record_identity"),)
+
+
+class RetrievalEvent(Base):
+    __tablename__ = "retrieval_events"
+    id = Column(Integer, primary_key=True)
+    record_id = Column(Integer, ForeignKey("orbital_records.id"), nullable=False, index=True)
+    retrieved_at = Column(DateTime(timezone=True), nullable=False)
+    raw_response_available = Column(Boolean, nullable=False, default=True)
+    raw_response = Column(Text, nullable=True)
+    raw_sha256 = Column(String(64), nullable=True)
+
+
+class ProviderRequestEvent(Base):
+    __tablename__ = "provider_request_events"
+    id = Column(Integer, primary_key=True)
+    provider = Column(String(32), nullable=False, index=True)
+    object_id = Column(String(128), nullable=False)
+    requested_at = Column(DateTime(timezone=True), nullable=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    successful = Column(Boolean, nullable=True)
+    detail = Column(Text, nullable=True)
+
+
+class GroundStation(Base):
+    __tablename__ = "ground_stations"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(128), nullable=False, unique=True)
+    latitude_deg = Column(Float, nullable=False)
+    longitude_deg = Column(Float, nullable=False)
+    altitude_m = Column(Float, nullable=False, default=0)
+
+
+class PassPrediction(Base):
+    __tablename__ = "pass_predictions"
+    id = Column(Integer, primary_key=True)
+    record_id = Column(Integer, ForeignKey("orbital_records.id"), nullable=False, index=True)
+    station_id = Column(Integer, ForeignKey("ground_stations.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    inputs = Column(JSON, nullable=False)
+    results = Column(JSON, nullable=False)
+
+
+class LabProfile(Base):
+    __tablename__ = "lab_profiles"
+    id = Column(Integer, primary_key=True)
+    prediction_id = Column(Integer, ForeignKey("pass_predictions.id"), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    label = Column(String(32), nullable=False)
+    scenario = Column(String(32), nullable=False)
+    lab_base_hz = Column(Float, nullable=False)
+    settings = Column(JSON, nullable=False)
+    points = Column(JSON, nullable=False)
+
+
+class LabJob(Base):
+    __tablename__ = "lab_jobs"
+    id = Column(Integer, primary_key=True)
+    profile_id = Column(Integer, ForeignKey("lab_profiles.id"), nullable=False, index=True)
+    mode = Column(String(32), nullable=False)
+    status = Column(String(16), nullable=False, default="QUEUED", index=True)
+    requested = Column(JSON, nullable=False)
+    result = Column(JSON, nullable=True)
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class PropagationResultRow(Base):
     __tablename__ = "propagation_results"
     id = Column(Integer, primary_key=True)

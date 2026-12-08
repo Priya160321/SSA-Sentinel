@@ -1,6 +1,6 @@
 # SSA Sentinel
 
-SSA Sentinel is an orbital-data quality application with a legacy dashboard and a planned laboratory frequency simulator. The current codebase implements TLE ingestion, validation, SGP4 propagation, comparisons, anomaly findings, and heuristic risk diagnostics. The new OMM-first workflow and required ESP32 DDS/counter simulator are described in `plans/`; they are not implemented by this structural migration. The optional SDR extension remains separate from laboratory evidence.
+SSA Sentinel ingests and investigates OMM-field JSON and legacy TLE records, predicts station passes and downlink Doppler, and retains the earlier TLE quality dashboard. The ESP32 DDS/counter simulator is a later phase; optional SDR observations remain separate from laboratory evidence.
 
 The dashboard's existing risk scores are legacy heuristics. They are not attack probabilities, hardware measurements, or the planned orbital-to-frequency comparison results.
 
@@ -119,7 +119,7 @@ It serves the UI at `http://localhost:8080`; API calls need the backend containe
 
 Stop containers without deleting the database volume with `docker compose stop`. Avoid `docker compose down -v` when you need to keep local database data. The Compose-only signing-key fallback is for isolated local development; set a unique secret for any shared or deployed environment.
 
-The database uses the stock `postgres:16-alpine` image. Add custom supporting-service files under `docker/` only when a real service requirement needs them. Serial hardware is accessed by a host worker in a later feature phase, not through container USB passthrough.
+The database uses the stock `postgres:16-alpine` image. Add custom supporting-service files under `docker/` only when a real service requirement needs them. Serial hardware is accessed by the separate host worker, not through container USB passthrough.
 
 ## Configuration
 
@@ -142,12 +142,20 @@ Authentication uses bearer JWTs. `GET /health/live`, `GET /health/ready`, and `P
 
 - Auth: `POST /api/auth/login`, `GET /api/auth/me`.
 - Dashboard and records: `GET /api/dashboard/summary`, `GET /api/satellites`, satellite detail/history/anomalies/comparisons/latest-position routes.
+- Orbital records: `POST /api/orbital/records/omm` and `/tle` archive exact submitted response text; `GET /api/orbital/records` lists validation, epoch, raw availability, fingerprint, and retrieval history. `/api/orbital/records/fetch/celestrak` retrieves OMM-field JSON for up to ten catalogue IDs.
+- Pass planning: `GET/POST /api/orbital/stations`, `POST /api/orbital/predictions`, and `GET /api/orbital/predictions/{id}`.
 - Ingestion: `POST /api/ingestion/run/demo`, `POST /api/ingestion/run/live`, `GET /api/ingestion/runs`.
 - Providers and alerts: `GET /api/providers`, `GET /api/alerts`, `GET /api/alerts/{id}`.
 - Admin: configuration, user administration, audit logs, and provider connection probes.
 - Health: `/health/live` (process liveness) and `/health/ready` (database connectivity/readiness).
 
-The full generated request/response contract is available from `/docs` and `/redoc`. Phase 1 preserves these paths and the original Alembic revision. TLE records are versioned by provider and fingerprint; exact duplicates update retrieval metadata, while changed records create a new version. Anomaly and risk history is retained. Both supported run modes use PostgreSQL 16 in Docker; SQLite is reserved for tests.
+The full generated request/response contract is available from `/docs` and `/redoc`. Phase 2 adds format-neutral record IDs, exact raw response archives with SHA-256 hashes, immutable retrieval events, stations, and saved prediction inputs/results. Historical TLE records are backfilled without fabricating raw responses; older duplicate fetch times remain unavailable beyond the legacy aggregate count. The OMM-field JSON validator accepts only Earth/TEME/UTC/SGP4 metadata. If omitted by a provider, the documented compatibility defaults are `CLASSIFICATION_TYPE=U`, `EPHEMERIS_TYPE=0`, `ELEMENT_SET_NO=0`, `REV_AT_EPOCH=0`, `BSTAR=0`, and `MEAN_MOTION_DOT/MEAN_MOTION_DDOT=0`; required metadata is never guessed. Catalogue identifiers are strings in the new API, including numeric IDs beyond five digits. Raw OMM imports are limited to 1 MiB and 100 records per response; TLE imports are limited to 1 KiB. Existing TLE/risk API contracts remain compatible.
+
+CelesTrak fetches use the documented GP JSON representation, two-hour cache reuse, a persistent one-request-per-two-hours cooldown, and a ten-object rolling daily limit; failed requests count against the cooldown. Its [usage policy](https://celestrak.org/usage-policy.php) says GP data updates every two hours, asks clients to avoid repeated downloads, and requires clients to stop on non-200 responses. A rate-limited or failed response is reported without retrying automatically.
+
+Pass predictions use the frozen SGP4/WGS72 element model, saved WGS84 station coordinates, a transmitter/frequency reference, and nominal downlink. Station altitude is metres above the WGS84 ellipsoid. Range and range rate are station-relative; the displayed shift uses `f_rx = f_tx × c / (c + range_rate)` with positive range rate meaning receding. Predictions are calculations, not radio observations. Both supported run modes use PostgreSQL 16 in Docker; SQLite is reserved for tests.
+
+The Pass Planner can freeze baseline, constant-offset, or curve-distortion lab profiles from a saved prediction. It maps the signed predicted Doppler offset in hertz onto a configured low-frequency lab base; the signal is not scaled by the satellite carrier ratio. Software synthetic jobs are labelled synthetic. Hardware mode requires two ESP32 serial ports and an independently started PostgreSQL worker (`uv run python -m app.jobs.worker`). It records device identities, firmware versions, commands, serial arrivals, raw counts, actual gate durations, derived frequencies, and quality flags. The worker takes a PostgreSQL advisory lock, uses a separate database session per job, and marks interrupted runs failed instead of replaying them. See `firmware/README.md` before connecting boards; DDS clock calibration, exact pins, electrical levels, and PCNT bench verification are still required.
 
 The current propagator uses SGP4 and returns inertial TEME positions in km and velocities in km/s. Geographic map coordinates are derived through Skyfield; failed propagation is represented as unavailable with a reason, not as a fabricated position. TLE freshness is based on element epoch, not retrieval time. A detected data discrepancy is a reason to investigate, not proof of compromise or malicious intent. No false-positive/false-negative rate or real provider accuracy has been established.
 
@@ -164,6 +172,6 @@ npm run lint
 npm run build
 ```
 
-The Phase 0 environment recorded one failure in `test_tampered_token_is_rejected`; it was not reproduced after resolving the root uv lock. The migrated root suite currently passes all 95 tests. See `plans/migration.md` for both dated results and the verification limits.
+The Phase 0 environment recorded one failure in `test_tampered_token_is_rejected`; it was not reproduced after resolving the root uv lock. The root suite passes **117 tests** after Phase 3 software implementation. See `plans/migration.md` for dated results and verification limits.
 
-Phase 1 preserves existing API paths, response schemas, data tables, and migration IDs. It does not implement OMM ingestion, pass/Doppler prediction, hardware control, evidence signatures, or the optional SDR workflow. Track those against `plans/plan.md`, `plans/SSA-SDR-for-hardware-observation.md`, and `plans/ssa-report.md`.
+Phases 2 and 3 implement orbital record archive/history, pass/Doppler planning, lab profiles, persisted jobs, and the host hardware worker. Board calibration and the physical Phase 3 exit gate remain pending; evidence signatures, laboratory comparison, and optional SDR workflow remain later phases tracked in `plans/plan.md`, `plans/SSA-SDR-for-hardware-observation.md`, and `plans/ssa-report.md`.

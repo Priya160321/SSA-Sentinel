@@ -48,6 +48,19 @@ async def test_celestrak_connection_failure_is_reported_not_raised():
 
 
 @pytest.mark.asyncio
+@respx.mock
+async def test_celestrak_fetches_omm_json_and_preserves_response_bytes():
+    body = b'[{"OBJECT_ID":"2024-001A","NORAD_CAT_ID":"100001"}]'
+    route = respx.get("https://celestrak.org/NORAD/elements/gp.php").mock(
+        return_value=httpx.Response(200, content=body)
+    )
+    records = await CelesTrakProvider().fetch_omm(["100001"])
+    assert route.calls[0].request.url.params["FORMAT"] == "json"
+    assert records[0].object_id == "100001"
+    assert records[0].payload == body
+
+
+@pytest.mark.asyncio
 async def test_spacetrack_unconfigured_reports_cleanly_without_network_call():
     provider = SpaceTrackProvider(config=SpaceTrackConfig(username="", password=""))
     result = await provider.fetch_tles([25544])

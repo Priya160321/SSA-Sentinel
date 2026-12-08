@@ -9,6 +9,8 @@ import { SatelliteDetailPage } from './pages/SatelliteDetailPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { ProvidersHealthPage } from './pages/ProvidersHealthPage';
 import { AdminPage } from './pages/AdminPage';
+import { OrbitalRecordsPage } from './pages/OrbitalRecordsPage';
+import { PassPlannerPage } from './pages/PassPlannerPage';
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/satellites" element={<SatelliteExplorerPage />} />
             <Route path="/satellites/:noradId" element={<SatelliteDetailPage />} />
+            <Route path="/records" element={<OrbitalRecordsPage />} />
+            <Route path="/passes" element={<PassPlannerPage />} />
             <Route path="/alerts" element={<AlertsPage />} />
             <Route path="/providers" element={<ProvidersHealthPage />} />
             <Route path="/admin" element={<AdminPage />} />

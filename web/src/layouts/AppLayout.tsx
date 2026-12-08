@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth';
 const navItems = [
   { to: '/', label: 'Dashboard' },
   { to: '/satellites', label: 'Satellite Explorer' },
+  { to: '/records', label: 'Orbital Records' },
+  { to: '/passes', label: 'Pass Planner' },
   { to: '/alerts', label: 'Alert Center' },
   { to: '/providers', label: 'System Health' },
   { to: '/admin', label: 'Admin' },
